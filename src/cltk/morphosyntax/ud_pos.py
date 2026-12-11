@@ -87,6 +87,11 @@ class UDPartOfSpeechTag(BaseModel):
             "SUBCONJ": "SCONJ",  # Sometimes "SUBCONJ" for "SCONJ"
             "PREP": "ADP",
             "ADJECTIVE": "ADJ",
+            "INT": "INTJ",
+            "INTERJ": "INTJ",
+            "INTERJECTION": "INTJ",
+            "PRE": "ADP",
+            "NEG": "PART",
             # "": "",
         }
         tag_upper = tag.upper().strip()
