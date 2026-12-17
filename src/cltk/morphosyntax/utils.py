@@ -6,6 +6,7 @@
 import asyncio
 import concurrent.futures
 import hashlib
+import re
 from typing import Any, Callable, Optional, cast, get_args
 
 from colorama import Fore, Style
@@ -55,6 +56,31 @@ def _get_backend_config(doc: Doc) -> Optional[ModelConfig]:
     return cfg if isinstance(cfg, ModelConfig) else None
 
 
+# Markdown emphasis that some LLMs wrap around single TSV fields
+# (e.g. ``_in_``, ``*pars*``, ``**NOUN**``, `` `pars` ``).
+_MARKDOWN_EMPHASIS_RE = re.compile(r"^(\*\*|__|\*|_|`)(.+?)\1$")
+
+
+def _strip_markdown_emphasis(value: str) -> str:
+    """Remove one pair of Markdown emphasis markers wrapping a whole field.
+
+    Only a matching marker pair around a non-empty value is removed, so a bare
+    ``_`` (UD "empty") and internal underscores (``in_situ``) are kept.
+
+    Args:
+        value: Raw field value from the LLM TSV output.
+
+    Returns:
+        The value without the wrapping markers, or the original value if it
+        is not wrapped.
+
+    """
+    match = _MARKDOWN_EMPHASIS_RE.match(value.strip())
+    if match is None:
+        return value
+    return match.group(2).strip()
+
+
 def _parse_tsv_table(tsv_string: str) -> list[dict[str, str]]:
     """Parse a TSV code block of morphosyntactic tags into dict rows."""
     # TODO: Remove duplicate name -- this is the one being invoked, I think
@@ -91,7 +117,7 @@ def _parse_tsv_table(tsv_string: str) -> list[dict[str, str]]:
         for idx, key in enumerate(effective_header):
             if idx >= len(parts):
                 break
-            entry[key] = parts[idx]
+            entry[key] = _strip_markdown_emphasis(parts[idx])
         data.append(entry)
     return data
 
